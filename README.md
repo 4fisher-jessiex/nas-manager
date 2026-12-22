@@ -39,5 +39,3 @@ XcodeGen 生成工程，未签名打包 `NASManager-unsigned.ipa`，ESign 签名
 
 注意：DSM 是 http 明文，workflow 里已注入 `NSAllowsArbitraryLoads` 和本地网络权限说明；
 首次打开局域网入口时系统会弹本地网络权限，要点允许。
-
-<!-- build v2 -->
