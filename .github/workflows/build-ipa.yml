@@ -1,0 +1,52 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild -project NASManager.xcodeproj \
+            -scheme NASManager \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Fix Info.plist keys
+        # 模板实测:xcodegen 生成的工程不会把 Info.plist 文件里的键
+        # 写进最终包。打包前直接注入(未签名包,改了不影响签名;
+        # ESign 签名时会保留这些键)。
+        # NSAllowsArbitraryLoads:DSM 是 http 明文,必须放开 ATS。
+        # NSLocalNetworkUsageDescription:访问局域网 NAS 需要本地网络权限说明。
+        run: |
+          python3 -c "import plistlib; p='build/Build/Products/Release-iphoneos/NASManager.app/Info.plist'; d=plistlib.load(open(p,'rb')); d.update({'UILaunchStoryboardName':'LaunchScreen','CFBundleDisplayName':'NAS管家','UISupportedInterfaceOrientations':['UIInterfaceOrientationPortrait'],'NSAppTransportSecurity':{'NSAllowsArbitraryLoads':True},'NSLocalNetworkUsageDescription':'连接家里的 NAS 需要访问本地网络'}); plistlib.dump(d, open(p,'wb')); print('injected ok:', d['CFBundleDisplayName'], d['NSAppTransportSecurity'])"
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r "build/Build/Products/Release-iphoneos/NASManager.app" Payload/
+          zip -r NASManager-unsigned.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: NASManager-unsigned
+          path: NASManager-unsigned.ipa
+          if-no-files-found: error
