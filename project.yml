@@ -1,0 +1,27 @@
+name: NASManager
+options:
+  bundleIdPrefix: com.nasmanager
+targets:
+  NASManager:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - App.swift
+      - Models.swift
+      - ContentView.swift
+      - DSMWebView.swift
+      - Assets.xcassets
+      - LaunchScreen.storyboard
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nasmanager.app
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # 注意(模板实测的坑):xcodegen 忽略 info.path 文件内容,
+        # INFOPLIST_KEY_* 也不保证生效,最终靠 workflow 里 plistlib 注入。
+        INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
+        INFOPLIST_KEY_CFBundleDisplayName: "NAS管家"
